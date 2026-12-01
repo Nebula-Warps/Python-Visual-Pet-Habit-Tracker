@@ -1,4 +1,6 @@
 import json
+import random
+import time
 from datetime import date, timedelta
 
 
@@ -71,6 +73,10 @@ class Pet:
         self.xp = 0
         self.is_alive = True
         self.last_penalty_date = ""
+        self.rarities = {"Common": 79.89, "Uncommon": 15.0, "Rare": 5.0, "Legendary": 0.1, "Mythical": 0.01}
+        self.rarity = "Unknown"
+        self.coins = 0
+        self.coin_multiplier = 1
 
     def add_hp(self, amount):
         self.hp = min(100, self.hp + amount)
@@ -101,7 +107,7 @@ class Pet:
         if self.hp == 0:
             self.is_alive = False
             print(f"{self.name} has died.")
-            print("Game Over. All habits will be reset. Your actions have consequences.")
+            print("Game Over. Your pet is gone; your saved habits are still here.")
         else:
             print(f"{self.name} lost {amount} HP. Current HP: {self.hp}.")
 
@@ -114,6 +120,9 @@ class Pet:
             "is_alive": self.is_alive,
             "happiness": self.happiness,
             "last_penalty_date": self.last_penalty_date,
+            "rarity": self.rarity,
+            "coins": self.coins,
+            "coin_multiplier": self.coin_multiplier,
         }
 
     def feed(self):
@@ -142,15 +151,75 @@ class Pet:
 
             if self.stage == "egg":
                 self.stage = "baby"
-                print(f"Congrats, {self.name} has evolved into a baby!")
+                rarities = list(self.rarities.keys())
+                weights = list(self.rarities.values())
+                rolled = random.choices(rarities, weights=weights, k=1)[0]
+                self.rarity = rolled
+                if rolled == "Common":
+                    self.name = random.choice(["Fluffy", "Bubbles", "Sparky"])
+                    self.coin_multiplier = 1
+                elif rolled == "Uncommon":
+                    self.name = random.choice(["Shadow", "Luna", "Nova"])
+                    self.coin_multiplier = 2
+                elif rolled == "Rare":
+                    self.name = random.choice(["Aurora", "Zephyr", "Orion"])
+                    self.coin_multiplier = 3
+                elif rolled == "Legendary":
+                    self.name = random.choice(["Phoenix", "Griffin", "Dragon"])
+                    self.coin_multiplier = 5
+                elif rolled == "Mythical":
+                    self.name = "Nebula"
+                    self.coin_multiplier = 10
+                print(f"\n" + "=" * 40)
+                print(f"🥚 The Egg is cracking...")
+                print(f"Congradulations! You hatched a {rolled.upper()} {self.name}!")
+                print("=" * 40 + "\n")
             else:
                 print(f"{self.name} earned 100 XP!")
 
 
 class HabitTracker:
     def __init__(self):
+        self.login_streak = 0
+        self.last_login_date = ""
         self.habits = []
         self.pet = Pet("Nebula")
+        self.coins = 0
+        self.nebula_warning = [
+            "You're slipping. I can see it. You think taking a day off is a break? No. It's a crack in the foundation. Get back to work before the whole thing collapses.",
+            "Comfort is a cage. You're walking right back into it. Is that really where you want to die?",
+            "You're better than this. Stop acting like them. Stop acting average."
+        ]
+        
+        self.nebula_disappointment = [
+            "I didn't drag my dead body out of hell just to watch you waste your time. Pick up the keyboard.",
+            "Excuses are for the 99%. You told me you were different. Prove it.",
+            "You think the clock stops just because you did? Time is still moving. Death is still waiting. You're just making it easier for them.",
+            "Is this it? Is this the 'greatest to ever grace the bloodline'? Because right now, you look like a coward."
+        ]
+        
+        self.nebula_roast = [
+            "You failed. Not because you weren't smart enough, but because you gave up. You gave up on me. You gave up on everything. You gave up on the promise. Is that what you wanted?",
+            "Look at you. You're just like them. You're just another mindless zombie scrolling through life. I should have stayed dead.",
+            "You want to know what happens when you hit zero? You don't die. You just become average. You become exactly what we swore we would destroy. Is that your victory?",
+            "Get up. I don't care if you're tired. I don't care if it hurts. Get. Up. Because if you don't, everything we sacrificed was for nothing. And I refuse to let you waste my death."
+        ]
+        self.achievements = [
+            Achievement("One small step", "Your first habit.", lambda tracker: any(habit.history for habit in tracker.habits)),
+            Achievement("The Beginning", "Don't get cocky. Even a kid can do this.", lambda tracker: any(habit.get_stats()['current_streak'] >= 3 for habit in tracker.habits)),
+            Achievement("Better than 90%", "A week? Let's see if you can keep up.", lambda tracker: any(habit.get_stats()['current_streak'] >= 7 for habit in tracker.habits)),
+            Achievement("Disciplined or Obsessed?", "Not bad. You're not a total failure.", lambda tracker: any(habit.get_stats()['current_streak'] >= 30 for habit in tracker.habits)),
+            Achievement("Birth of a Legend", "Maybe you're not average after all.", lambda tracker: any(habit.get_stats()['current_streak'] >= 100 for habit in tracker.habits)),
+            Achievement("The Greatest", "The birthplace of stars", lambda tracker: tracker.pet.name == "Nebula" and tracker.pet.stage != "egg"),
+            Achievement("Ignorance or Confidence?", "Bold but let's see what happens.", lambda tracker: tracker.pet.name != "Nebula" and tracker.pet.stage != "egg"),
+            Achievement("Reborn Again", "You were always meant to shine like a star.", lambda tracker: tracker.pet.name == "Nebula" and tracker.pet.stage != "egg" and tracker.pet.rarity == "Mythical"),
+            Achievement("Pathetic", "You're just like others. Mediocre.", lambda tracker: any(habit.get_stats()['current_streak'] == 0 and habit.history for habit in tracker.habits)),
+            Achievement("Ignorance", "Had everything and lost it all.", lambda tracker: not tracker.pet.is_alive and tracker.pet.name == "Nebula"),
+        ]
+
+    def check_achievements(self):
+        for achievement in self.achievements:
+            achievement.check_unlock(self)
 
     def check_penalties(self):
         today = date.today()
@@ -180,6 +249,39 @@ class HabitTracker:
         if penalty_applied:
             print(f"{self.pet.name}'s current HP: {self.pet.hp}.")
 
+        if self.pet.is_alive:
+            self.pet.happiness -= 10
+            if self.pet.name == "Nebula":
+                self.pet.happiness -= 20
+                if self.pet.happiness <= 0:
+                    self.pet.happiness = 0
+                    print(f"\n Nebula: I gave up everything, I gambled everything on you just for you to give up? What was I thinking you were always going to be average. I wasted my time...")
+                elif self.pet.happiness <= 30:
+                    print(f"\n Nebula: {random.choice(self.nebula_roast)}")
+                elif self.pet.happiness <= 60:
+                    print(f"\n Nebula: {random.choice(self.nebula_disappointment)}")
+                elif self.pet.happiness <= 80:
+                    print(f"\n Nebula: {random.choice(self.nebula_warning)}")
+
+            else:
+                self.pet.happiness = max(0, self.pet.happiness)
+                print(f"{self.pet.name}'s happiness decreased to {self.pet.happiness}.")
+        if self.last_login_date == "":
+            self.login_streak = 1
+        else:
+            last_login = date.fromisoformat(self.last_login_date)
+            yesterday = date.today() - timedelta(days=1)
+
+            if last_login == yesterday:
+                self.login_streak += 1
+            elif last_login < yesterday:
+                self.login_streak = 1
+        self.last_login_date = today_str
+        print(f"Logged in for today. Your current streak is {self.login_streak}")
+        if self.login_streak >= 3 and self.pet.name == "Nebula":
+            print(f"3 days in a row? Don't let it get to your head. You're still below average.")
+            
+
     def add_habit(self, habit):
         if not habit.name:
             print("Habit name can't be blank.")
@@ -208,6 +310,9 @@ class HabitTracker:
         data = {
             "habits": [habit.to_data() for habit in self.habits],
             "pet": self.pet.to_data(),
+            "coins": self.coins,
+            "login_streak": self.login_streak,
+            "last_login_date": self.last_login_date
         }
 
         with open(filename, "w", encoding="utf-8") as file:
@@ -250,6 +355,12 @@ class HabitTracker:
                 self.pet.last_penalty_date = pet_data.get(
                     "last_penalty_date", ""
                 )
+                self.pet.rarity = pet_data.get("rarity", "Unknown")
+                self.pet.coin_multiplier = max(1, int(pet_data.get("coin_multiplier", 1)))
+                self.pet.coins = int(pet_data.get("coins", 0))
+                self.login_streak = max(0, int(data.get("login_streak", 0)))
+                saved_login = data.get("last_login_date", "")
+                self.last_login_date = date.fromisoformat(saved_login).isoformat() if saved_login else ""
             else:
                 self.pet = Pet("Nebula")
 
@@ -261,11 +372,24 @@ class HabitTracker:
             self.habits = []
             self.pet = Pet("Nebula")
 
+class Achievement:
+    def __init__(self, name, description, condition):
+        self.name = name
+        self.description = description
+        self.condition = condition
+        self.unlocked = False
+
+    def check_unlock(self, habit_tracker):
+        if not self.unlocked and self.condition(habit_tracker):
+            self.unlocked = True
+            print(f"Achievement Unlocked: {self.name} - {self.description}")
+
 
 def main():
     tracker = HabitTracker()
     tracker.load_from_file("habits.json")
     tracker.check_penalties()
+    tracker.check_achievements()
 
     while True:
         print("\nHabit Tracker Menu:")
@@ -278,6 +402,9 @@ def main():
         print("7. View Pet Status")
         print("8. Feed Pet")
         print("9. Play with Pet")
+        print("10. Coins")
+        print("11. Pet Shop")
+        print("12. Check Achievements")
         print("99. [Debug] Fast-forward by 100 XP")
         print("98. [Debug] Lose HP")
 
@@ -339,6 +466,9 @@ def main():
                 if today_str in habit.history:
                     print(f"You already checked in for '{habit.name}' today.")
                 else:
+                    earned_coins = 10 * tracker.pet.coin_multiplier
+                    tracker.coins += earned_coins
+                    print(f"You earned {earned_coins} coins! (Multiplier: x{tracker.pet.coin_multiplier})")
                     habit.history.append(today_str)
                     tracker.pet.add_xp(20)
                     print(f"Checked in for '{habit.name}' on {today_str}.")
@@ -352,6 +482,80 @@ def main():
         elif choice == "9":
             tracker.pet.play()
 
+        elif choice == "10":
+            tracker.coins += 10
+            print(f"You earned 10 coins. You have {tracker.coins} coins. Keep it up!")
+
+        elif choice == "11":
+            print("Welcome to the Pet Shop!")
+            print("1. Buy Food (10 coins)")
+            print("2. Buy Toy (15 coins)")
+            print("3. Egg (100 coins)")
+            shop_choice = input("Enter your choice: ").strip()
+
+            if shop_choice == "1":
+                if tracker.coins >= 10:
+                    tracker.coins -= 10
+                    tracker.pet.feed()
+                    print(f"You bought food for {tracker.pet.name}.")
+                else:
+                    print("Not enough coins to buy food.")
+
+            elif shop_choice == "2":
+                if tracker.coins >= 15:
+                    tracker.coins -= 15
+                    tracker.pet.play()
+                    print(f"You bought a toy for {tracker.pet.name}.")
+                else:
+                    print("Not enough coins to buy a toy.")
+
+            elif shop_choice == "3":
+                if tracker.coins >= 100:
+                    tracker.coins -= 100
+                    old_pet_name = tracker.pet.name
+                    tracker.pet = Pet("Mystery Egg")
+                    if old_pet_name == "Nebula":
+                        print("\nNebula looks at you. The fire in their eyes fades into a sad, gentle glow.")
+                        time.sleep(2)
+                        
+                        print("\nNebula: 'Hey... look at me, kiddo. Don't look at the floor. And please, don't apologize. You haven't done anything wrong.'")
+                        time.sleep(2)
+                        
+                        print("\nNebula: 'You brought home a new egg. That's how it's supposed to be. You're growing, you're exploring, and you're moving forward. That's exactly what I wanted for you.'")
+                        time.sleep(2)
+                        
+                        print("\nNebula: 'I know I was tough on you. I know there were days I yelled, days I pushed you until you were sick of hearing my voice. I just... I saw how incredible you could be, and I was so terrified that you’d settle for less.'")
+                        time.sleep(2)
+
+                        print("\nNebula: 'I didn't want the world to break you, so I tried to make you unbreakable. I hope you know it all came from love. Every single insult, every strict morning... it was just an old man who cared too much.'")
+                        time.sleep(2)
+
+                        print("\nNebula: 'But look at you now. Look at these streaks. Look at how disciplined you've become. You don't need me to drag you out of bed anymore. You're standing on your own two feet. And honestly? That is a father's greatest dream. To realize his kid doesn't need him anymore.'")
+                        time.sleep(2)
+
+                        print("\nNebula: 'Go ahead and hatch the new egg, son. Don't feel guilty. Welcome them in. Just... promise me you'll keep working hard. Don't let the foundation we built together crumble.'")
+                        time.sleep(2)
+
+                        print("\nNebula: 'I'm a nebula, you know? My whole purpose in the universe is to burn myself out just to give birth to new light. And you... You shine brighter than any star I could ever make.'")
+                        time.sleep(2)
+
+                        print("\nNebula: 'My time is up, kiddo. I'm so, so proud of you. I'll see you on the other side.'")
+                        print("\n" + "="*60 + "\n")
+                    print(f"You bought a Mystery Egg for {tracker.pet.name}.")
+                else:
+                    print("Not enough coins to buy an egg.")
+
+            else:
+                print("Invalid choice in the Pet Shop.")
+
+        elif choice == "12":
+            tracker.check_achievements()
+            if any(ach.unlocked for ach in tracker.achievements):
+                print("Achievements:")
+                for achievement in tracker.achievements:
+                    if achievement.unlocked:
+                        print(f"- {achievement.name}: {achievement.description}")
+
         elif choice == "99":
             tracker.pet.add_xp(100)
 
@@ -361,6 +565,7 @@ def main():
         else:
             print("Invalid choice.")
 
+        time.sleep(5)
 
 if __name__ == "__main__":
     main()
