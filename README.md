@@ -1,23 +1,36 @@
 # Virtual Pet Habit Tracker
 
-A Python application that gamifies habit building. Instead of just checking off a boring list, users are tasked with keeping a virtual pet alive and helping it evolve. Completing daily habits grants EXP and keeps the pet healthy; neglecting them causes the pet to take damage.
+A Python terminal app that makes habit tracking feel like caring for a virtual pet. Check in on habits to earn XP and coins, help your pet grow, and keep it healthy. Missed habits can cost your pet health.
 
-*Note: This project is currently in active development. The current version is a fully functional Terminal User Interface (TUI). A graphical frontend is planned for a future update.*
+The project is in active development. It currently runs in the terminal; a graphical interface is planned for a future update.
 
-## Current Features
-*   **Habit Check-ins:** Users can log daily tasks to earn EXP for their pet.
-*   **Evolution System:** The pet evolves through multiple life stages (Egg, Baby, etc.) based on accumulated EXP.
-*   **State Management:** The pet has dynamic stats (Health, EXP, Status).
-*   **Data Persistence:** *(If you used file I/O or JSON to save progress, mention it here!)*
-*   **Interactive Care System:** Users can play with and feed their pet to increase it's happiness stat.
+## Features
 
-## Tech Stack
-*   **Language:** Python 3
-*   **Concepts:** Object-Oriented Programming (OOP), state machines, game loops, error handling.
+- **Habit tracking:** Add and remove habits, check in once per habit each day, and view streaks and completion rates.
+- **Pet growth:** Earn XP through check-ins. Your pet progresses from egg to baby, adult, and elder.
+- **Pet rarities:** Each egg hatches into a pet with a randomly chosen rarity.
+- **Pet care:** Feed and play with your pet to raise its happiness.
+- **Health and missed-day penalties:** Keep up with habits to protect your pet’s health.
+- **Coins and pet shop:** Earn coins through check-ins and spend them on food, toys, or a new egg.
+- **Achievements:** Unlock achievements for habit streaks and pet milestones.
+- **Saved progress:** Habit and pet data is stored locally in `habits.json`.
 
-## What I Learned
-Building a 290+ line application from scratch pushed my understanding of Object-Oriented Programming. I learned how to manage complex relationships between a user's input, the pet's internal stats (EXP/Health), and the game loop. Designing the logic for evolution and damage mechanics taught me how to think like a systems designer. 
+## Requirements
+
+- Python 3
 
 ## How to Run
-1. Clone the repository.
-2. Navigate to the folder and run: `python main.py` *(replace with your exact filename)*
+
+1. Clone or download this repository.
+2. Open a terminal in the project folder.
+3. Run:
+
+   ```bash
+   python main.py
+   ```
+
+   Replace `main.py` with the actual Python filename if yours is different.
+
+## What I Learned
+
+Building this project helped me practice object-oriented programming, user input, JSON file storage, and game logic. I learned how to connect habit check-ins to pet health, growth, and rewards.
