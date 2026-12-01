@@ -172,10 +172,16 @@ class Pet:
                     self.coin_multiplier = 10
                 print(f"\n" + "=" * 40)
                 print(f"🥚 The Egg is cracking...")
-                print(f"Congradulations! You hatched a {rolled.upper()} {self.name}!")
+                print(f"Congratulations! You hatched a {rolled.upper()} {self.name}!")
                 print("=" * 40 + "\n")
+            elif self.stage == "baby":
+                self.stage = "adult"
+                print(f"✨ {self.name} grew into an adult!")
+            elif self.stage == "adult":
+                self.stage = "elder"
+                print(f"🌟 {self.name} grew into an elder!")
             else:
-                print(f"{self.name} earned 100 XP!")
+                print(f"{self.name} earned 100 XP and reached the final growth stage!")
 
 
 class HabitTracker:
